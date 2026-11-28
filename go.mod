@@ -1,4 +1,4 @@
-module cmd/data_simulator/main.go
+module mops
 
 go 1.26.0
 

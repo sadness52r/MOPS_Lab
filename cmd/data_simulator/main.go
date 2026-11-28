@@ -1,8 +1,8 @@
 package main
 
 import (
-	datasimulator "cmd/data_simulator/main.go/internal/data_simulator"
 	"log"
+	datasimulator "mops/internal/data_simulator"
 )
 
 const PATH_TO_CFG = "config.yml"
