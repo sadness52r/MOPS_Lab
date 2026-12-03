@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"log"
 	datasimulator "mops/internal/data_simulator"
 	env "mops/internal/env"
@@ -8,13 +9,21 @@ import (
 )
 
 func main() {
-	pathToCfg, err := env.GetEnv("PATH_TO_CFG")
-	if err != nil {
-		return
+	var errs []error
+
+	getEnvWithError := func(name string) string {
+		value, err := env.GetEnv(name)
+		if err != nil {
+			errs = append(errs, err)
+		}
+		return value
 	}
-	controllerURL, err := env.GetEnv("IOT_CONTROLLER_URL")
-	if err != nil {
-		return
+
+	pathToCfg := getEnvWithError("PATH_TO_CFG")
+	controllerURL := getEnvWithError("IOT_CONTROLLER_URL")
+
+	if err := errors.Join(errs...); err != nil {
+		log.Fatalf("failed to load variables from env: %v", err)
 	}
 
 	cfg, err := models.NewConfig(pathToCfg)

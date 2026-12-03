@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
 	"net/http"
 	"os"
@@ -17,25 +18,24 @@ import (
 )
 
 func main() {
-	pathToCfg, err := env.GetEnv("PATH_TO_CFG")
-	if err != nil {
-		return
+	var errs []error
+
+	getEnvWithError := func(name string) string {
+		value, err := env.GetEnv(name)
+		if err != nil {
+			errs = append(errs, err)
+		}
+		return value
 	}
-	telemetryEndpoint, err := env.GetEnv("TELEMETRY_ENDPOINT")
-	if err != nil {
-		return
-	}
-	address, err := env.GetEnv("IOT_CONTROLLER_ADDRESS")
-	if err != nil {
-		return
-	}
-	mongoURI, err := env.GetEnv("MONGO_URI")
-	if err != nil {
-		return
-	}
-	rabbitURI, err := env.GetEnv("RABBIT_URI")
-	if err != nil {
-		return
+
+	pathToCfg := getEnvWithError("PATH_TO_CFG")
+	telemetryEndpoint := getEnvWithError("TELEMETRY_ENDPOINT")
+	address := getEnvWithError("IOT_CONTROLLER_ADDRESS")
+	mongoURI := getEnvWithError("MONGO_URI")
+	rabbitURI := getEnvWithError("RABBIT_URI")
+
+	if err := errors.Join(errs...); err != nil {
+		log.Fatalf("failed to load variables from env: %v", err)
 	}
 
 	cfg, err := models.NewConfig(pathToCfg)
