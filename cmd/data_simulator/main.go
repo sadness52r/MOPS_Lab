@@ -3,15 +3,24 @@ package main
 import (
 	"log"
 	datasimulator "mops/internal/data_simulator"
+	env "mops/internal/env"
+	models "mops/internal/models"
 )
 
-const PATH_TO_CFG = "config.yml"
-
 func main() {
-	cfg, err := datasimulator.NewConfig(PATH_TO_CFG)
+	pathToCfg, err := env.GetEnv("PATH_TO_CFG")
+	if err != nil {
+		return
+	}
+	controllerURL, err := env.GetEnv("IOT_CONTROLLER_URL")
+	if err != nil {
+		return
+	}
+
+	cfg, err := models.NewConfig(pathToCfg)
 	if err != nil {
 		log.Fatalf("failed to load config: %v", err)
 	}
 
-	datasimulator.Process(cfg)
+	datasimulator.Process(controllerURL, cfg)
 }
