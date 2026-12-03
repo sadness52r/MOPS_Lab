@@ -2,8 +2,8 @@ package services
 
 import (
 	"fmt"
-	models "mops/internal/iot_controller/models"
 	repositories "mops/internal/iot_controller/repositories"
+	models "mops/internal/models"
 )
 
 type TelemetryService struct {

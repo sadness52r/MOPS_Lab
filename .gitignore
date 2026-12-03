@@ -28,6 +28,7 @@ go.work.sum
 
 # env file
 .env
+config.yml
 
 # Editor/IDE
 # .idea/
