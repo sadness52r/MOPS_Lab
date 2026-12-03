@@ -1,4 +1,4 @@
-package datasimulator
+package models
 
 import (
 	"os"
@@ -8,8 +8,9 @@ import (
 )
 
 type Config struct {
-	IoTCount uint64        `yaml:"iot_count"`
-	Delay    time.Duration `yaml:"delay"`
+	IoTCount  uint64        `yaml:"iot_count"`
+	Delay     time.Duration `yaml:"delay"`
+	OpTimeout time.Duration `yaml:"op_timeout"`
 }
 
 func NewConfig(path string) (Config, error) {

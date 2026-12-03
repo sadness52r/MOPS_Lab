@@ -5,8 +5,8 @@ import (
 	"errors"
 	"io"
 	"log"
-	models "mops/internal/iot_controller/models"
 	services "mops/internal/iot_controller/services"
+	models "mops/internal/models"
 	"net/http"
 	"time"
 )
