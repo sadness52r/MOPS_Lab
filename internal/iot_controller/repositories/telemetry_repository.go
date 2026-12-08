@@ -13,8 +13,6 @@ import (
 	moptions "go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
-const QUEUE_NAME = "telemetry"
-const DB_NAME = "MOPS"
 const COLLECTION_NAME = "telemetry"
 
 type TelemetryRepository struct {
@@ -57,7 +55,7 @@ func NewTelemetryRepository(mongoURI string, rabbitURI string, cfg models.Config
 		return nil, fmt.Errorf("open rabbitmq channel: %w", err)
 	}
 	// queue
-	if _, err := ch.QueueDeclare(QUEUE_NAME, true, false, false, false, nil); err != nil {
+	if _, err := ch.QueueDeclare(models.TelemetryQueue, true, false, false, false, nil); err != nil {
 		ch.Close()
 		conn.Close()
 		mongoClient.Disconnect(context.Background())
@@ -66,7 +64,7 @@ func NewTelemetryRepository(mongoURI string, rabbitURI string, cfg models.Config
 
 	return &TelemetryRepository{
 		mongoClient:     mongoClient,
-		mongoCollection: mongoClient.Database(DB_NAME).Collection(COLLECTION_NAME),
+		mongoCollection: mongoClient.Database(models.DatabaseName).Collection(COLLECTION_NAME),
 		amqpConnection:  conn,
 		amqpChannel:     ch,
 		cfg:             cfg,
@@ -92,7 +90,7 @@ func (r *TelemetryRepository) PutMessageIntoQueue(message models.TelemetryMessag
 		Body:         body,
 	}
 
-	err = r.amqpChannel.PublishWithContext(ctx, "", QUEUE_NAME, false, false, publishing)
+	err = r.amqpChannel.PublishWithContext(ctx, "", models.TelemetryQueue, false, false, publishing)
 
 	return err
 }
