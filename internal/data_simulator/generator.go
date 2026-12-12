@@ -3,14 +3,15 @@ package datasimulator
 import (
 	"log"
 	"math/rand/v2"
-	models "mops/internal/iot_controller/models"
+	models "mops/internal/models"
 	"sync"
 	"time"
 )
 
-func generate(iot_id uint64, delay time.Duration) {
+func generate(controllerURL string, iot_id uint64, delay time.Duration, op_timeout time.Duration) {
 	client := NewTelemetryClient(
-		"http://localhost:8080/api/v1/telemetry", // move into yml or env
+		controllerURL,
+		op_timeout,
 	)
 
 	for {
@@ -28,11 +29,11 @@ func generate(iot_id uint64, delay time.Duration) {
 	}
 }
 
-func Process(cfg Config) {
+func Process(controllerURL string, cfg models.Config) {
 	var wg sync.WaitGroup
 	for iot_id := range cfg.IoTCount {
 		wg.Go(func() {
-			generate(iot_id, cfg.Delay)
+			generate(controllerURL, iot_id, cfg.Delay, cfg.OpTimeout)
 		},
 		)
 	}

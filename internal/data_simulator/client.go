@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"time"
 
-	models "mops/internal/iot_controller/models"
+	models "mops/internal/models"
 )
 
 type TelemetryClient struct {
@@ -15,11 +15,11 @@ type TelemetryClient struct {
 	httpClient *http.Client
 }
 
-func NewTelemetryClient(url string) *TelemetryClient {
+func NewTelemetryClient(url string, op_timeout time.Duration) *TelemetryClient {
 	return &TelemetryClient{
 		url: url,
 		httpClient: &http.Client{
-			Timeout: 5 * time.Second,
+			Timeout: op_timeout,
 		},
 	}
 }

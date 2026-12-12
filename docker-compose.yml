@@ -1,0 +1,90 @@
+services:
+  mongodb:
+    image: mongo:7
+    container_name: mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:?MONGO_USER is required}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?MONGO_PASSWORD is required}
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mongo-express:
+    image: mongo-express:latest
+    container_name: mongo-express
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongodb:27017/?authSource=admin
+      ME_CONFIG_BASICAUTH: "false"
+    ports:
+      - "8081:8081"
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBIT_USER:?RABBIT_USER is required}
+      RABBITMQ_DEFAULT_PASS: ${RABBIT_PASSWORD:?RABBIT_PASSWORD is required}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 5s
+      timeout: 10s
+      retries: 10
+
+  iot_controller:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: iot_controller
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      PATH_TO_CFG: ${PATH_TO_CFG:?PATH_TO_CFG is required}
+      TELEMETRY_ENDPOINT: ${TELEMETRY_ENDPOINT:?TELEMETRY_ENDPOINT is required}
+      IOT_CONTROLLER_ADDRESS: :${IOT_CONTROLLER_PORT:?IOT_CONTROLLER_PORT is required}
+      MONGO_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongodb:27017/?authSource=admin
+      RABBIT_URI: amqp://${RABBIT_USER}:${RABBIT_PASSWORD}@rabbitmq:5672/
+    command: ["/bin/iot_controller"]
+    ports:
+      - "${IOT_CONTROLLER_PORT}:${IOT_CONTROLLER_PORT}"
+    volumes:
+      - ./${PATH_TO_CFG}:/app/${PATH_TO_CFG}:ro
+
+  data_simulator:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: data_simulator
+    restart: unless-stopped
+    depends_on:
+      - iot_controller
+    environment:
+      PATH_TO_CFG: ${PATH_TO_CFG}
+      IOT_CONTROLLER_URL: http://iot_controller:${IOT_CONTROLLER_PORT}${TELEMETRY_ENDPOINT}
+    command: ["/bin/data_simulator"]
+    volumes:
+      - ./${PATH_TO_CFG}:/app/${PATH_TO_CFG}:ro
+
+volumes:
+  mongo_data:
+  rabbitmq_data:

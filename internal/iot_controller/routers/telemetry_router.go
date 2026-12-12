@@ -5,10 +5,8 @@ import (
 	"net/http"
 )
 
-const TELEMETRY_ENDPOINT = "/api/v1/telemetry"
-
-func NewTelemetryRouter(controller *controllers.TelemetryController) http.Handler {
+func NewTelemetryRouter(controller *controllers.TelemetryController, telemetryEndpoint string) http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST "+TELEMETRY_ENDPOINT, controller.ReceiveTelemetry)
+	mux.HandleFunc("POST "+telemetryEndpoint, controller.ReceiveTelemetry)
 	return mux
 }
