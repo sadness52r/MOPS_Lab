@@ -1,3 +1,13 @@
 iot_count: 10
 delay: 0.2s
 op_timeout: 5s
+
+rules:
+  - thing_id: 42
+    operator: ">"
+    value: 5
+    packets: 1
+  - thing_id: 42
+    operator: ">"
+    value: 5
+    packets: 10
