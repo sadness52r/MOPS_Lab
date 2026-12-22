@@ -54,7 +54,7 @@ logging:
 Без `level` используется `INFO`, пустой `dir` оставляет только stdout.
 Для ELK сохраняйте `dir: /var/log/mops`: этот каталог подключён к общему volume.
 `LOG_LEVEL` и `LOG_DIR` из окружения больше не используются.
-Версия ELK задаётся отдельно в `.env`: `ELK_VERSION=9.2.1`.
+Версия ELK закреплена в образах Elasticsearch, Logstash и Kibana в `docker-compose.yml`: `9.2.1`.
 
 Уровни: `DEBUG`, `INFO`, `WARN`, `ERROR`. `DEBUG` включает успешные отправки,
 приём телеметрии и результаты правил; при `INFO` остаются запуск и ошибки.
