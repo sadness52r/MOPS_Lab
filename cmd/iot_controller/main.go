@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"mops/internal/logging"
+	"mops/internal/metrics"
 	"net/http"
 	"os"
 	"os/signal"
@@ -50,6 +51,8 @@ func main() {
 		os.Exit(1)
 	}
 	defer closeLog()
+	stopMetrics := metrics.Start()
+	defer stopMetrics()
 	slog.Info("service starting")
 
 	telemetryRepository, err := repositories.NewTelemetryRepository(

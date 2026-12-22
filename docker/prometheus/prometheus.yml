@@ -1,0 +1,16 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+  - job_name: iot_controller
+    static_configs:
+      - targets: ["iot_controller:9091"]
+  - job_name: rule_engine
+    static_configs:
+      - targets: ["rule_engine:9091"]
+  - job_name: data_simulator
+    static_configs:
+      - targets: ["data_simulator:9091"]

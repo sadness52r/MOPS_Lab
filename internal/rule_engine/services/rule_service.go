@@ -3,6 +3,7 @@ package services
 import (
 	"fmt"
 	"log/slog"
+	"mops/internal/metrics"
 	models "mops/internal/models"
 	repositories "mops/internal/rule_engine/repositories"
 )
@@ -52,6 +53,7 @@ func (s *RuleService) ProcessMessage(message models.TelemetryMessage) error {
 	if err := s.repository.AddResultIntoDatabase(models.RuleResult{ID: message.ThingID, Status: status}); err != nil {
 		return fmt.Errorf("add rule result into database: %w", err)
 	}
+	metrics.Results.WithLabelValues(status).Inc()
 	s.counts = counts
 	slog.Debug("rule result stored", "thing_id", message.ThingID, "status", status)
 	return nil

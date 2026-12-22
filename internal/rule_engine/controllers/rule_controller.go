@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"mops/internal/metrics"
 	models "mops/internal/models"
 	repositories "mops/internal/rule_engine/repositories"
 	services "mops/internal/rule_engine/services"
@@ -39,6 +40,7 @@ func (c *RuleController) ProcessMessages() (err error) {
 
 		var message models.TelemetryMessage
 		if err := json.Unmarshal(delivery.Body, &message); err != nil {
+			metrics.Rules.WithLabelValues("invalid").Inc()
 			slog.Warn("discard invalid telemetry message", "error", err)
 			if err := delivery.Reject(false); err != nil {
 				return fmt.Errorf("reject invalid message: %w", err)
@@ -47,6 +49,7 @@ func (c *RuleController) ProcessMessages() (err error) {
 		}
 
 		if message.Timestamp.IsZero() {
+			metrics.Rules.WithLabelValues("invalid").Inc()
 			slog.Warn("discard invalid telemetry message: timestamp is required")
 			if err := delivery.Reject(false); err != nil {
 				return fmt.Errorf("reject invalid message: %w", err)
@@ -55,6 +58,7 @@ func (c *RuleController) ProcessMessages() (err error) {
 		}
 
 		if err := c.service.ProcessMessage(message); err != nil {
+			metrics.Rules.WithLabelValues("error").Inc()
 			if nackErr := delivery.Nack(false, true); nackErr != nil {
 				return errors.Join(err, fmt.Errorf("requeue message: %w", nackErr))
 			}
@@ -62,8 +66,10 @@ func (c *RuleController) ProcessMessages() (err error) {
 		}
 
 		if err := delivery.Ack(false); err != nil {
+			metrics.Rules.WithLabelValues("error").Inc()
 			return fmt.Errorf("acknowledge message: %w", err)
 		}
+		metrics.Rules.WithLabelValues("processed").Inc()
 	}
 }
 
