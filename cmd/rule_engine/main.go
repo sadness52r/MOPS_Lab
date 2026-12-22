@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"mops/internal/logging"
+	"mops/internal/metrics"
 	"os"
 	"os/signal"
 	"syscall"
@@ -46,6 +47,8 @@ func main() {
 		os.Exit(1)
 	}
 	defer closeLog()
+	stopMetrics := metrics.Start()
+	defer stopMetrics()
 	slog.Info("service starting")
 
 	ruleRepository, err := repositories.NewRuleRepository(mongoURI, rabbitURI, cfg)

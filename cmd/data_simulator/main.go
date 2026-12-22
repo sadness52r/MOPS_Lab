@@ -6,6 +6,7 @@ import (
 	datasimulator "mops/internal/data_simulator"
 	env "mops/internal/env"
 	"mops/internal/logging"
+	"mops/internal/metrics"
 	models "mops/internal/models"
 	"os"
 )
@@ -39,6 +40,8 @@ func main() {
 		os.Exit(1)
 	}
 	defer closeLog()
+	stopMetrics := metrics.Start()
+	defer stopMetrics()
 	slog.Info("service starting")
 
 	datasimulator.Process(controllerURL, cfg)

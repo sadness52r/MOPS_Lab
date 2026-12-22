@@ -66,6 +66,7 @@ services:
       rabbitmq:
         condition: service_healthy
     environment:
+      METRICS_ADDRESS: ":9091"
       PATH_TO_CFG: ${PATH_TO_CFG:?PATH_TO_CFG is required}
       TELEMETRY_ENDPOINT: ${TELEMETRY_ENDPOINT:?TELEMETRY_ENDPOINT is required}
       IOT_CONTROLLER_ADDRESS: :${IOT_CONTROLLER_PORT:?IOT_CONTROLLER_PORT is required}
@@ -91,6 +92,7 @@ services:
       rabbitmq:
         condition: service_healthy
     environment:
+      METRICS_ADDRESS: ":9091"
       PATH_TO_CFG: ${PATH_TO_CFG:?PATH_TO_CFG is required}
       MONGO_URI: mongodb://${MONGO_USER:?MONGO_USER is required}:${MONGO_PASSWORD:?MONGO_PASSWORD is required}@mongodb:27017/?authSource=admin
       RABBIT_URI: amqp://${RABBIT_USER:?RABBIT_USER is required}:${RABBIT_PASSWORD:?RABBIT_PASSWORD is required}@rabbitmq:5672/
@@ -109,6 +111,7 @@ services:
     depends_on:
       - iot_controller
     environment:
+      METRICS_ADDRESS: ":9091"
       PATH_TO_CFG: ${PATH_TO_CFG:?PATH_TO_CFG is required}
       IOT_CONTROLLER_URL: http://iot_controller:${IOT_CONTROLLER_PORT:?IOT_CONTROLLER_PORT is required}${TELEMETRY_ENDPOINT:?TELEMETRY_ENDPOINT is required}
     command: ["/bin/data_simulator"]
@@ -163,7 +166,38 @@ services:
       - "127.0.0.1:5601:5601"
     logging: *app-logging
 
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+
+  grafana:
+    image: grafana/grafana:12.3.0
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/grafana/dashboards:/var/lib/grafana/dashboards:ro
+
 volumes:
+  prometheus_data:
+  grafana_data:
   mongo_data:
   rabbitmq_data:
   app_logs:

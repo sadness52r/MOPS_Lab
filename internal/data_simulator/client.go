@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"mops/internal/metrics"
 	"net/http"
 	"time"
 
@@ -24,7 +25,14 @@ func NewTelemetryClient(url string, op_timeout time.Duration) *TelemetryClient {
 	}
 }
 
-func (c *TelemetryClient) SendMessage(message models.TelemetryMessage) error {
+func (c *TelemetryClient) SendMessage(message models.TelemetryMessage) (err error) {
+	defer func() {
+		outcome := "success"
+		if err != nil {
+			outcome = "error"
+		}
+		metrics.Sent.WithLabelValues(outcome).Inc()
+	}()
 	jsonData, err := json.Marshal(message)
 	if err != nil {
 		return fmt.Errorf("marshal telemetry message: %w", err)

@@ -85,3 +85,31 @@ docker compose logs --tail=100 elasticsearch logstash kibana
 Остановка с сохранением данных: `docker compose down`.
 Команда `docker compose down -v` удаляет **все** volumes проекта, включая MongoDB,
 RabbitMQ и накопленные логи.
+
+## Запуск и метрики
+
+1. Скопируйте `.env.example` в `.env`, а `config.yml.example` в `config.yml`, если этих файлов ещё нет.
+2. При необходимости измените параметры и пароль Grafana в `.env`.
+3. Из каталога `MOPS_Lab` выполните `docker compose up -d --build`.
+
+- Grafana: http://localhost:3000 — по умолчанию `admin` / `admin`.
+- Дашборд **MOPS → MOPS Overview**: http://localhost:3000/d/mops-overview
+- Prometheus: http://localhost:9090 — проверьте состояние сервисов в **Status → Target health**: все должны быть `UP`.
+
+Источник Prometheus и дашборд создаются автоматически. Prometheus опрашивает `/metrics` каждого Go-сервиса на внутреннем порту `9091` каждые 15 секунд. Этот порт не публикуется на хост. Интерфейсы мониторинга доступны только на localhost. Данные Prometheus (15 дней) и Grafana сохраняются в Docker volumes.
+
+Дашборд показывает доступность сервисов, частоту HTTP-запросов по кодам ответа, p95 задержки приёма телеметрии, отправки симулятора, обработку сообщений, результаты правил, память процессов и число горутин. Графики скорости заполняются после нескольких опросов. До первого события соответствующая серия может отсутствовать.
+
+| Метрика | Значение |
+| --- | --- |
+| `mops_http_requests_total{method,code}` | Запросы к endpoint приёма телеметрии |
+| `mops_http_request_duration_seconds` | Гистограмма длительности этих запросов |
+| `mops_simulator_messages_total{outcome}` | Попытки отправки: success / error |
+| `mops_rule_messages_total{outcome}` | Сообщения: processed (после Ack), invalid, error |
+| `mops_rule_results_total{status}` | Сохранённые результаты: accepted / declined |
+
+Результат правила считается после записи в MongoDB; повторная доставка может увеличить этот счётчик повторно. HTTP-метрики относятся к зарегистрированному POST-маршруту телеметрии. Метрики Go и процесса предоставляет официальный клиент Prometheus.
+
+При запуске вне Docker задайте разный `METRICS_ADDRESS` для каждого процесса (например, `:9091`, `:9092`, `:9093`) и обновите targets в `docker/prometheus/prometheus.yml`. По умолчанию каждый процесс использует `:9091`.
+
+`GRAFANA_ADMIN_USER` и `GRAFANA_ADMIN_PASSWORD` инициализируют администратора при первом запуске с пустым volume; изменение `.env` не меняет пароль в существующей базе Grafana.
