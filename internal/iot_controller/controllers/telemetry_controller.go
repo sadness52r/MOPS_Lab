@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"log"
+	"log/slog"
 	services "mops/internal/iot_controller/services"
 	models "mops/internal/models"
 	"net/http"
@@ -49,16 +49,17 @@ func (c *TelemetryController) ReceiveTelemetry(w http.ResponseWriter, r *http.Re
 	qErr, dbErr := c.service.ProcessMessage(message)
 	if qErr != nil || dbErr != nil {
 		if qErr != nil {
-			log.Printf("%v", qErr)
+			slog.Error("failed to publish telemetry", "thing_id", message.ThingID, "error", qErr)
 		}
 
 		if dbErr != nil {
-			log.Printf("%v", dbErr)
+			slog.Error("failed to store telemetry", "thing_id", message.ThingID, "error", dbErr)
 		}
 
 		http.Error(w, "failed to process telemetry message", http.StatusInternalServerError)
 		return
 	}
 
+	slog.Debug("telemetry accepted", "thing_id", message.ThingID)
 	w.WriteHeader(http.StatusAccepted)
 }

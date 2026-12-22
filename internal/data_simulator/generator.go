@@ -1,7 +1,7 @@
 package datasimulator
 
 import (
-	"log"
+	"log/slog"
 	"math/rand/v2"
 	models "mops/internal/models"
 	"sync"
@@ -22,7 +22,9 @@ func generate(controllerURL string, iot_id uint64, delay time.Duration, op_timeo
 		}
 
 		if err := client.SendMessage(message); err != nil {
-			log.Printf("failed to send telemetry: %v", err)
+			slog.Error("failed to send telemetry", "thing_id", message.ThingID, "error", err)
+		} else {
+			slog.Debug("telemetry sent", "thing_id", message.ThingID)
 		}
 
 		time.Sleep(delay)
