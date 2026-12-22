@@ -2,6 +2,10 @@ iot_count: 10
 delay: 0.2s
 op_timeout: 5s
 
+logging:
+  level: INFO
+  dir: /var/log/mops
+
 rules:
   - thing_id: 42
     operator: ">"

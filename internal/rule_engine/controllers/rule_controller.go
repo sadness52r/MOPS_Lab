@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	models "mops/internal/models"
 	repositories "mops/internal/rule_engine/repositories"
 	services "mops/internal/rule_engine/services"
@@ -39,7 +39,7 @@ func (c *RuleController) ProcessMessages() (err error) {
 
 		var message models.TelemetryMessage
 		if err := json.Unmarshal(delivery.Body, &message); err != nil {
-			log.Printf("discard invalid telemetry message: %v", err)
+			slog.Warn("discard invalid telemetry message", "error", err)
 			if err := delivery.Reject(false); err != nil {
 				return fmt.Errorf("reject invalid message: %w", err)
 			}
@@ -47,7 +47,7 @@ func (c *RuleController) ProcessMessages() (err error) {
 		}
 
 		if message.Timestamp.IsZero() {
-			log.Print("discard invalid telemetry message: timestamp is required")
+			slog.Warn("discard invalid telemetry message: timestamp is required")
 			if err := delivery.Reject(false); err != nil {
 				return fmt.Errorf("reject invalid message: %w", err)
 			}

@@ -3,7 +3,8 @@ package main
 import (
 	"context"
 	"errors"
-	"log"
+	"log/slog"
+	"mops/internal/logging"
 	"net/http"
 	"os"
 	"os/signal"
@@ -35,13 +36,21 @@ func main() {
 	rabbitURI := getEnvWithError("RABBIT_URI")
 
 	if err := errors.Join(errs...); err != nil {
-		log.Fatalf("failed to load variables from env: %v", err)
+		logging.Fatal("failed to load variables from env", err)
 	}
 
 	cfg, err := models.NewConfig(pathToCfg)
 	if err != nil {
-		log.Fatalf("failed to load config: %v", err)
+		logging.Fatal("failed to load config", err)
 	}
+
+	closeLog, err := logging.Init("iot_controller", cfg.Logging)
+	if err != nil {
+		slog.Error("failed to initialize logging", "error", err)
+		os.Exit(1)
+	}
+	defer closeLog()
+	slog.Info("service starting")
 
 	telemetryRepository, err := repositories.NewTelemetryRepository(
 		mongoURI,
@@ -49,7 +58,7 @@ func main() {
 		cfg,
 	)
 	if err != nil {
-		log.Fatalf("failed to init repository: %v", err)
+		logging.Fatal("failed to init repository", err)
 	}
 	defer telemetryRepository.Close()
 
@@ -67,9 +76,9 @@ func main() {
 	defer stop()
 
 	go func() {
-		log.Printf("iot_controller listening on %s", address)
+		slog.Info("HTTP server listening", "address", address)
 		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("iot_controller server failed: %v", err)
+			logging.Fatal("iot_controller server failed", err)
 		}
 	}()
 
@@ -79,6 +88,6 @@ func main() {
 	defer cancel()
 
 	if err := server.Shutdown(shutdownCtx); err != nil {
-		log.Printf("shutdown: %v", err)
+		slog.Error("shutdown failed", "error", err)
 	}
 }

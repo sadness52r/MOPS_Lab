@@ -3,7 +3,8 @@ package main
 import (
 	"context"
 	"errors"
-	"log"
+	"log/slog"
+	"mops/internal/logging"
 	"os"
 	"os/signal"
 	"syscall"
@@ -31,23 +32,31 @@ func main() {
 	rabbitURI := getEnvWithError("RABBIT_URI")
 
 	if err := errors.Join(errs...); err != nil {
-		log.Fatalf("failed to load variables from env: %v", err)
+		logging.Fatal("failed to load variables from env", err)
 	}
 
 	cfg, err := models.NewConfig(pathToCfg)
 	if err != nil {
-		log.Fatalf("failed to load config: %v", err)
+		logging.Fatal("failed to load config", err)
 	}
+
+	closeLog, err := logging.Init("rule_engine", cfg.Logging)
+	if err != nil {
+		slog.Error("failed to initialize logging", "error", err)
+		os.Exit(1)
+	}
+	defer closeLog()
+	slog.Info("service starting")
 
 	ruleRepository, err := repositories.NewRuleRepository(mongoURI, rabbitURI, cfg)
 	if err != nil {
-		log.Fatalf("failed to init repository: %v", err)
+		logging.Fatal("failed to init repository", err)
 	}
 	defer ruleRepository.Close()
 
 	ruleService, err := services.NewRuleService(ruleRepository, cfg.Rules)
 	if err != nil {
-		log.Fatalf("failed to load rules: %v", err)
+		logging.Fatal("failed to load rules", err)
 	}
 
 	controller := controllers.NewRuleController(ruleService, ruleRepository)
@@ -57,9 +66,9 @@ func main() {
 	defer stop()
 
 	go func() {
-		log.Print("rule_engine consuming telemetry")
+		slog.Info("consuming telemetry")
 		if err := controller.ProcessMessages(); err != nil {
-			log.Fatalf("rule_engine failed: %v", err)
+			logging.Fatal("rule_engine failed", err)
 		}
 	}()
 
@@ -69,6 +78,6 @@ func main() {
 	defer cancel()
 
 	if err := controller.Shutdown(shutdownCtx); err != nil {
-		log.Fatalf("failed to stop rule_engine: %v", err)
+		logging.Fatal("failed to stop rule_engine", err)
 	}
 }

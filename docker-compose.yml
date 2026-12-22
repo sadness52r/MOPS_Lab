@@ -1,3 +1,9 @@
+x-app-logging: &app-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   mongodb:
     image: mongo:7
@@ -51,6 +57,7 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile
+    logging: *app-logging
     container_name: iot_controller
     restart: unless-stopped
     depends_on:
@@ -69,11 +76,13 @@ services:
       - "${IOT_CONTROLLER_PORT}:${IOT_CONTROLLER_PORT}"
     volumes:
       - ./${PATH_TO_CFG}:/app/${PATH_TO_CFG}:ro
+      - app_logs:/var/log/mops
 
   rule_engine:
     build:
       context: .
       dockerfile: docker/Dockerfile
+    logging: *app-logging
     container_name: rule_engine
     restart: unless-stopped
     depends_on:
@@ -88,11 +97,13 @@ services:
     command: ["/bin/rule_engine"]
     volumes:
       - ./${PATH_TO_CFG}:/app/${PATH_TO_CFG}:ro
+      - app_logs:/var/log/mops
 
   data_simulator:
     build:
       context: .
       dockerfile: docker/Dockerfile
+    logging: *app-logging
     container_name: data_simulator
     restart: unless-stopped
     depends_on:
@@ -103,7 +114,58 @@ services:
     command: ["/bin/data_simulator"]
     volumes:
       - ./${PATH_TO_CFG}:/app/${PATH_TO_CFG}:ro
+      - app_logs:/var/log/mops
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ELK_VERSION:-9.2.1}
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      xpack.security.enrollment.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    ports:
+      - "127.0.0.1:9200:9200"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' > /dev/null"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+    logging: *app-logging
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:${ELK_VERSION:-9.2.1}
+    restart: unless-stopped
+    environment:
+      LS_JAVA_OPTS: -Xms256m -Xmx256m
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    volumes:
+      - ./docker/logstash/logstash.yml:/usr/share/logstash/config/logstash.yml:ro
+      - ./docker/logstash/pipeline.conf:/usr/share/logstash/pipeline/logstash.conf:ro
+      - app_logs:/var/log/mops:ro
+      - logstash_data:/usr/share/logstash/data
+    logging: *app-logging
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:${ELK_VERSION:-9.2.1}
+    restart: unless-stopped
+    environment:
+      ELASTICSEARCH_HOSTS: '["http://elasticsearch:9200"]'
+      TELEMETRY_ENABLED: "false"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5601:5601"
+    logging: *app-logging
 
 volumes:
   mongo_data:
   rabbitmq_data:
+  app_logs:
+  elasticsearch_data:
+  logstash_data:

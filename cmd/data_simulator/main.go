@@ -2,10 +2,12 @@ package main
 
 import (
 	"errors"
-	"log"
+	"log/slog"
 	datasimulator "mops/internal/data_simulator"
 	env "mops/internal/env"
+	"mops/internal/logging"
 	models "mops/internal/models"
+	"os"
 )
 
 func main() {
@@ -23,13 +25,21 @@ func main() {
 	controllerURL := getEnvWithError("IOT_CONTROLLER_URL")
 
 	if err := errors.Join(errs...); err != nil {
-		log.Fatalf("failed to load variables from env: %v", err)
+		logging.Fatal("failed to load variables from env", err)
 	}
 
 	cfg, err := models.NewConfig(pathToCfg)
 	if err != nil {
-		log.Fatalf("failed to load config: %v", err)
+		logging.Fatal("failed to load config", err)
 	}
+
+	closeLog, err := logging.Init("data_simulator", cfg.Logging)
+	if err != nil {
+		slog.Error("failed to initialize logging", "error", err)
+		os.Exit(1)
+	}
+	defer closeLog()
+	slog.Info("service starting")
 
 	datasimulator.Process(controllerURL, cfg)
 }
